@@ -1,0 +1,361 @@
+// js/app.js - App state, event listeners, cookie theme, and live overdue timer
+"use strict";
+
+let state = { equipment: [], borrowers: [], loans: [], uiState: null };
+let nextLoanRef = null;
+let loanStatusFilter = "All";
+let activeBorrowerId = null;
+let activeLoanRef = null;
+let currentTheme = "light";
+let overdueTimerId = null;
+
+// --- Small Helpers ---
+function persist() {
+    if (!saveAppData(state.equipment, state.borrowers, state.loans)) {
+        showBanner("Could not save changes to browser storage.", "error", 0);
+    }
+}
+
+function refreshUI() {
+    renderAll(state, loanStatusFilter);
+}
+
+function setDefaultLoanDates() {
+    byId("loan-date").value = todayString();
+    byId("loan-due").value = dateOffset(PARAMS.studentMaxLoanDays);
+}
+
+function closeOpenPanels() {
+    activeBorrowerId = null;
+    activeLoanRef = null;
+    hidePaymentPanel();
+    hideReturnPanel();
+}
+
+// --- Timer API: Live Overdue Status Check ---
+function checkOverdueLoans() {
+    let changed = false;
+    for (const loan of state.loans) {
+        const before = loan.status;
+        if (loan.refreshOverdueStatus() !== before) changed = true;
+    }
+    updateLastChecked();
+    if (changed) {
+        persist();
+        refreshUI();
+    }
+}
+
+// --- Event Handlers ---
+function handleNavClick(e) {
+    const btn = e.target.closest(".nav-btn");
+    if (!btn) return;
+    state.uiState.activeSection = btn.dataset.section;
+    saveUIState(state.uiState);
+    closeOpenPanels();
+    renderActiveSection(state.uiState.activeSection);
+}
+
+function handleThemeToggle() {
+    currentTheme = currentTheme === "dark" ? "light" : "dark";
+    setCookie(CONFIG.storageKeys.themeCookie, currentTheme, 30);
+    renderTheme(currentTheme);
+}
+
+function handleFilterChange() {
+    state.uiState.search = byId("eq-search").value;
+    state.uiState.category = byId("eq-filter-category").value;
+    state.uiState.status = byId("eq-filter-status").value;
+    saveUIState(state.uiState);
+    renderEquipmentTable(state.equipment, state.uiState);
+}
+
+function handleClearFilters() {
+    state.uiState.search = "";
+    state.uiState.category = "All";
+    state.uiState.status = "All";
+    saveUIState(state.uiState);
+    syncFilterInputs(state.uiState);
+    renderEquipmentTable(state.equipment, state.uiState);
+}
+
+function handleEquipmentSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    clearAllErrors(form);
+
+    const data = {
+        category: byId("eq-category").value,
+        assetTag: byId("eq-tag").value,
+        name: byId("eq-name").value,
+        replacementValue: byId("eq-value").value
+    };
+
+    const errors = validateEquipmentForm(data, state.equipment);
+    if (Object.keys(errors).length > 0) {
+        showErrors(errors);
+        return;
+    }
+
+    try {
+        const item = rehydrateEquipment({
+            category: data.category,
+            assetTag: data.assetTag.trim(),
+            name: data.name.trim(),
+            replacementValue: Number(data.replacementValue)
+        });
+        state.equipment.push(item);
+        persist();
+        form.reset();
+        refreshUI();
+        showBanner(`Added ${item.assetTag} (${item.name}).`);
+    } catch (err) {
+        showBanner(err.message, "error");
+    }
+}
+
+function handleEquipmentAction(e) {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+
+    const item = state.equipment.find((i) => i.assetTag === btn.dataset.id);
+    if (!item) return;
+
+    try {
+        if (btn.dataset.action === "service") {
+            item.markServiced();
+            showBanner(`${item.assetTag} marked as serviced and is now Available.`);
+        } else if (btn.dataset.action === "retire") {
+            if (!confirm(`Retire ${item.assetTag}? It will no longer be available for loan.`)) return;
+            item.retire();
+            showBanner(`${item.assetTag} has been retired.`);
+        }
+        persist();
+        refreshUI();
+    } catch (err) {
+        showBanner(err.message, "error");
+    }
+}
+
+function handleBorrowerSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    clearAllErrors(form);
+
+    const emailField = byId("borrower-email");
+    const data = {
+        borrowerType: byId("borrower-type").value,
+        borrowerId: byId("borrower-id").value,
+        fullName: byId("borrower-name").value,
+        email: emailField.value,
+        mobile: byId("borrower-mobile").value
+    };
+
+    const errors = validateBorrowerForm(data, emailField, state.borrowers);
+    if (Object.keys(errors).length > 0) {
+        showErrors(errors);
+        return;
+    }
+
+    const borrower = new Borrower(
+        data.borrowerId.trim(),
+        data.fullName.trim(),
+        data.borrowerType,
+        data.email.trim(),
+        data.mobile.trim()
+    );
+    state.borrowers.push(borrower);
+    persist();
+    form.reset();
+    refreshUI();
+    showBanner(`Registered ${borrower.fullName} (${borrower.borrowerId}).`);
+}
+
+function handleBorrowerAction(e) {
+    const btn = e.target.closest("button[data-action='pay']");
+    if (!btn) return;
+    const borrower = state.borrowers.find((b) => b.borrowerId === btn.dataset.id);
+    if (!borrower) return;
+    activeBorrowerId = borrower.borrowerId;
+    renderPaymentPanel(borrower);
+}
+
+function handlePaymentSubmit(e) {
+    e.preventDefault();
+    clearAllErrors(e.target);
+
+    const borrower = state.borrowers.find((b) => b.borrowerId === activeBorrowerId);
+    if (!borrower) return;
+
+    const rawAmount = byId("payment-amount").value;
+    const errorMsg = validatePaymentAmount(rawAmount, borrower.unpaidBalance);
+    if (errorMsg) {
+        showErrors({ "payment-amount": errorMsg });
+        return;
+    }
+
+    try {
+        borrower.recordPayment(Number(rawAmount));
+        persist();
+        closeOpenPanels();
+        refreshUI();
+        showBanner(`Payment saved. New balance for ${borrower.fullName}: ${money(borrower.unpaidBalance)} ${CONFIG.currency}.`);
+    } catch (err) {
+        showBanner(err.message, "error");
+    }
+}
+
+function handleLoanSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    clearAllErrors(form);
+
+    const data = {
+        borrowerId: byId("loan-borrower").value,
+        assetTag: byId("loan-equipment").value,
+        loanDate: byId("loan-date").value,
+        dueDate: byId("loan-due").value
+    };
+
+    const errors = validateLoanForm(data, state.borrowers, state.equipment, state.loans);
+    if (Object.keys(errors).length > 0) {
+        showErrors(errors);
+        return;
+    }
+
+    const borrower = state.borrowers.find((b) => b.borrowerId === data.borrowerId);
+    const item = state.equipment.find((i) => i.assetTag === data.assetTag);
+
+    try {
+        item.markOnLoan();
+        const deposit = item.getDepositAmount();
+        const loan = new Loan(nextLoanRef(), item.assetTag, borrower.borrowerId, data.loanDate, data.dueDate, deposit);
+        loan.refreshOverdueStatus();
+        state.loans.unshift(loan);
+        persist();
+        form.reset();
+        setDefaultLoanDates();
+        refreshUI();
+        showBanner(`Issued ${loan.loanRef} to ${borrower.fullName}. Deposit held: ${money(deposit)} ${CONFIG.currency}.`);
+    } catch (err) {
+        showBanner(err.message, "error");
+    }
+}
+
+function handleLoanAction(e) {
+    const btn = e.target.closest("button[data-action='return']");
+    if (!btn) return;
+    const loan = state.loans.find((l) => l.loanRef === btn.dataset.id);
+    if (!loan) return;
+    const item = state.equipment.find((i) => i.assetTag === loan.assetTag);
+    const borrower = state.borrowers.find((b) => b.borrowerId === loan.borrowerId);
+    if (!item || !borrower) return;
+
+    activeLoanRef = loan.loanRef;
+    renderReturnPanel(loan, item, borrower);
+}
+
+function updateReturnPreview() {
+    const loan = state.loans.find((l) => l.loanRef === activeLoanRef);
+    if (!loan) return;
+    const item = state.equipment.find((i) => i.assetTag === loan.assetTag);
+    const borrower = state.borrowers.find((b) => b.borrowerId === loan.borrowerId);
+    if (!item || !borrower) return;
+    renderReturnBreakdown(loan, item, borrower, byId("return-date").value, byId("return-condition").value);
+}
+
+function handleReturnSubmit(e) {
+    e.preventDefault();
+    clearAllErrors(e.target);
+
+    const loan = state.loans.find((l) => l.loanRef === activeLoanRef);
+    if (!loan) return;
+    const item = state.equipment.find((i) => i.assetTag === loan.assetTag);
+    const borrower = state.borrowers.find((b) => b.borrowerId === loan.borrowerId);
+    const returnDate = byId("return-date").value;
+    const condition = byId("return-condition").value;
+
+    if (!returnDate) {
+        showErrors({ "return-date": "Return date is required." });
+        return;
+    }
+    if (daysBetween(loan.loanDate, returnDate) < 0) {
+        showErrors({ "return-date": "Return date cannot be before the loan date." });
+        return;
+    }
+    if (!CONFIG.returnConditions.includes(condition)) {
+        showErrors({ "return-condition": "Select a valid condition." });
+        return;
+    }
+
+    try {
+        const bill = loan.completeReturn(item, borrower, condition, returnDate);
+        persist();
+        closeOpenPanels();
+        refreshUI();
+        const balanceNote = bill.settlement < 0
+            ? `Refund: ${money(Math.abs(bill.settlement))} ${CONFIG.currency}.`
+            : `Added to balance: ${money(bill.settlement)} ${CONFIG.currency}.`;
+        showBanner(`Returned ${loan.loanRef} (${item.status}). ${balanceNote}`);
+    } catch (err) {
+        showBanner(err.message, "error");
+    }
+}
+
+// --- Startup ---
+function wireEvents() {
+    byId("main-nav").addEventListener("click", handleNavClick);
+    byId("theme-toggle").addEventListener("click", handleThemeToggle);
+
+    byId("equipment-form").addEventListener("submit", handleEquipmentSubmit);
+    byId("eq-search").addEventListener("input", handleFilterChange);
+    byId("eq-filter-category").addEventListener("change", handleFilterChange);
+    byId("eq-filter-status").addEventListener("change", handleFilterChange);
+    byId("eq-clear-filters").addEventListener("click", handleClearFilters);
+    byId("equipment-tbody").addEventListener("click", handleEquipmentAction);
+
+    byId("borrower-form").addEventListener("submit", handleBorrowerSubmit);
+    byId("borrowers-tbody").addEventListener("click", handleBorrowerAction);
+    byId("payment-form").addEventListener("submit", handlePaymentSubmit);
+    byId("payment-cancel").addEventListener("click", closeOpenPanels);
+
+    byId("loan-form").addEventListener("submit", handleLoanSubmit);
+    byId("loan-borrower").addEventListener("change", () => renderLoanPreview(state.borrowers, state.equipment));
+    byId("loan-equipment").addEventListener("change", () => renderLoanPreview(state.borrowers, state.equipment));
+    byId("loan-filter-status").addEventListener("change", (e) => {
+        loanStatusFilter = e.target.value;
+        renderLoansTable(state.loans, state.equipment, state.borrowers, loanStatusFilter);
+    });
+    byId("loans-tbody").addEventListener("click", handleLoanAction);
+    byId("return-date").addEventListener("change", updateReturnPreview);
+    byId("return-condition").addEventListener("change", updateReturnPreview);
+    byId("return-form").addEventListener("submit", handleReturnSubmit);
+    byId("return-cancel").addEventListener("click", closeOpenPanels);
+}
+
+function init() {
+    const loaded = loadAppData();
+    state.equipment = loaded.equipment;
+    state.borrowers = loaded.borrowers;
+    state.loans = loaded.loans;
+    state.uiState = loadUIState();
+
+    nextLoanRef = createLoanRefGenerator(getHighestLoanNumber(state.loans));
+
+    currentTheme = getCookie(CONFIG.storageKeys.themeCookie) || "light";
+    renderTheme(currentTheme);
+
+    setDefaultLoanDates();
+    wireEvents();
+    refreshUI();
+    updateLastChecked();
+
+    if (loaded.warning) {
+        showBanner(loaded.warning, "warning", 0);
+    }
+
+    // Timer API: re-check overdue status every 60 seconds
+    overdueTimerId = setInterval(checkOverdueLoans, 60000);
+}
+
+document.addEventListener("DOMContentLoaded", init);
