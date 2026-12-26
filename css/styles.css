@@ -480,10 +480,12 @@ th {
         align-items: flex-start;
     }
 
-    .header-actions {
-        width: 100%;
-        justify-content: space-between;
-    }
+        .header-actions {
+            width: 100%;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
 
     .nav-inner {
         gap: 0.35rem;

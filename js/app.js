@@ -67,6 +67,42 @@ function handleThemeToggle() {
     renderTheme(currentTheme);
 }
 
+function handleResetData() {
+    if (!confirm("Reset all data back to the sample dataset? Any changes you saved will be cleared.")) {
+        return;
+    }
+
+    localStorage.clear();
+
+    const loaded = loadAppData();
+    state.equipment = loaded.equipment;
+    state.borrowers = loaded.borrowers;
+    state.loans = loaded.loans;
+    state.uiState = loadUIState();
+
+    loanStatusFilter = "All";
+    byId("loan-filter-status").value = "All";
+    nextLoanRef = createLoanRefGenerator(getHighestLoanNumber(state.loans));
+
+    closeOpenPanels();
+    ["equipment-form", "borrower-form", "loan-form"].forEach((formId) => {
+        const form = byId(formId);
+        form.reset();
+        clearAllErrors(form);
+    });
+    setDefaultLoanDates();
+    persist();
+    saveUIState(state.uiState);
+    refreshUI();
+    updateLastChecked();
+
+    if (loaded.warning) {
+        showBanner(loaded.warning, "warning", 0);
+    } else {
+        showBanner("Sample data has been restored.");
+    }
+}
+
 function handleFilterChange() {
     state.uiState.search = byId("eq-search").value;
     state.uiState.category = byId("eq-filter-category").value;
@@ -370,6 +406,7 @@ function handleReturnSubmit(e) {
 function wireEvents() {
     byId("main-nav").addEventListener("click", handleNavClick);
     byId("theme-toggle").addEventListener("click", handleThemeToggle);
+    byId("reset-data-btn").addEventListener("click", handleResetData);
 
     byId("equipment-form").addEventListener("submit", handleEquipmentSubmit);
     byId("eq-search").addEventListener("input", handleFilterChange);
