@@ -33,11 +33,11 @@
 
     <nav class="site-nav" aria-label="Main navigation">
         <div class="nav-inner" id="main-nav">
-            <button type="button" class="nav-btn is-active" data-section="dashboard"
-                aria-current="page">Dashboard</button>
+            <button type="button" class="nav-btn is-active" data-section="dashboard" aria-current="page">Dashboard</button>
             <button type="button" class="nav-btn" data-section="equipment">Equipment</button>
             <button type="button" class="nav-btn" data-section="borrowers">Borrowers</button>
             <button type="button" class="nav-btn" data-section="loans">Loans</button>
+            <button type="button" class="nav-btn" data-section="reports">Reports</button>
         </div>
     </nav>
 
@@ -49,32 +49,40 @@
         <section id="section-dashboard" class="app-section">
             <h2>Dashboard</h2>
 
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <span class="stat-label">Total Equipment</span>
-                    <strong class="stat-value" id="stat-total-eq">0</strong>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Available</span>
-                    <strong class="stat-value" id="stat-available">0</strong>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Active Loans</span>
-                    <strong class="stat-value" id="stat-active-loans">0</strong>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Overdue Loans</span>
-                    <strong class="stat-value stat-alert" id="stat-overdue-loans">0</strong>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Service / Repair Needed</span>
-                    <strong class="stat-value" id="stat-service-needed">0</strong>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-label">Unpaid Balances (TTD)</span>
-                    <strong class="stat-value" id="stat-total-owed">0.00</strong>
-                </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Total Equipment</span>
+                <strong class="stat-value" id="stat-total-eq">0</strong>
             </div>
+            <div class="stat-card">
+                <span class="stat-label">Available</span>
+                <strong class="stat-value" id="stat-available">0</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Active Loans</span>
+                <strong class="stat-value" id="stat-active-loans">0</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Overdue Loans</span>
+                <strong class="stat-value stat-alert" id="stat-overdue-loans">0</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Service / Repair Needed</span>
+                <strong class="stat-value" id="stat-service-needed">0</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Unpaid Balances (TTD)</span>
+                <strong class="stat-value" id="stat-total-owed">0.00</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Fees Collected (TTD)</span>
+                <strong class="stat-value" id="stat-fees-collected">0.00</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Accrued Late Fees (TTD)</span>
+                <strong class="stat-value stat-alert" id="stat-accrued-late">0.00</strong>
+            </div>
+        </div>
 
             <div class="panel">
                 <h3>Overdue &amp; Active Loans</h3>
@@ -87,6 +95,7 @@
                                 <th>Borrower</th>
                                 <th>Due Date</th>
                                 <th>Days Overdue</th>
+                                <th>Current Late Fee (TTD)</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -454,12 +463,110 @@
                                 <th>Action</th>
                             </tr>
                         </thead>
-                        <tbody id="loans-tbody"></tbody>
+                    <tbody id="loans-tbody"></tbody>
                     </table>
-                </div>
-            </div>
-        </section>
-    </main>
+                    </div>
+                    </div>
+                    </section>
+                    
+                    <!-- ================= SECTION 5: REPORTS ================= -->
+                    <section id="section-reports" class="app-section" hidden>
+                        <h2>Reports &amp; Summary</h2>
+                    
+                        <div class="panel">
+                            <h3>Financial Summary</h3>
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <span class="stat-label">Total Fees Collected (TTD)</span>
+                                    <strong class="stat-value" id="rep-total-fees">0.00</strong>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-label">Usage Fees (Returned, TTD)</span>
+                                    <strong class="stat-value" id="rep-usage-fees">0.00</strong>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-label">Late Fees (Returned, TTD)</span>
+                                    <strong class="stat-value" id="rep-late-fees">0.00</strong>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-label">Damage Charges (TTD)</span>
+                                    <strong class="stat-value" id="rep-damage-fees">0.00</strong>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-label">Current Late Fees (Overdue, TTD)</span>
+                                    <strong class="stat-value stat-alert" id="rep-accrued-late">0.00</strong>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-label">Total Unpaid Balances (TTD)</span>
+                                    <strong class="stat-value" id="rep-unpaid-balances">0.00</strong>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-label">Deposits Held (Open, TTD)</span>
+                                    <strong class="stat-value" id="rep-deposits-held">0.00</strong>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-label">Returned Loans</span>
+                                    <strong class="stat-value" id="rep-returned-count">0</strong>
+                                </div>
+                            </div>
+                            <p class="meta-text">Total Fees Collected sums usage fees, late fees, and damage charges from returned loans
+                                (refundable deposits are tracked separately).</p>
+                        </div>
+                    
+                        <div class="panel">
+                            <h3>Equipment by Status</h3>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Status</th>
+                                            <th>Count</th>
+                                            <th>Replacement Value (TTD)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="report-status-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    
+                        <div class="panel">
+                            <h3>Overdue Loans &amp; Current Late Fees</h3>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Loan Ref</th>
+                                            <th>Item</th>
+                                            <th>Borrower</th>
+                                            <th>Due Date</th>
+                                            <th>Days Overdue</th>
+                                            <th>Current Late Fee (TTD)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="report-overdue-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    
+                        <div class="panel">
+                            <h3>Borrowers with Unpaid Balances</h3>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Name</th>
+                                            <th>Type</th>
+                                            <th>Unpaid Balance (TTD)</th>
+                                            <th>Standing</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="report-balances-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                    </main>
 
     <footer class="site-footer">
         <p>ITEC 245 · TechLend Equipment Loan System · Matthew Chin Ching (00085828)</p>

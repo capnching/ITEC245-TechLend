@@ -153,34 +153,68 @@ function syncFilterInputs(uiState) {
     byId("eq-filter-status").value = uiState.status;
 }
 
+// Shared live totals helper for Dashboard and Reports (uses filter, find, reduce)
+function computeLoanTotals(equipment, loans) {
+    const L = CONFIG.loanStatuses;
+    const returnedLoans = loans.filter((l) => l.status === L.RETURNED && l.charges);
+    const openLoans = loans.filter((l) => l.status !== L.RETURNED);
+    const overdueLoans = openLoans.filter((l) => l.status === L.OVERDUE);
+
+    const usageFees = returnedLoans.reduce((sum, l) => sum + l.charges.usageFee, 0);
+    const lateFeesReturned = returnedLoans.reduce((sum, l) => sum + l.charges.lateFee, 0);
+    const damageFees = returnedLoans.reduce((sum, l) => sum + l.charges.damageCharge, 0);
+    const totalFeesCollected = roundMoney(usageFees + lateFeesReturned + damageFees);
+    const accruedLateFees = roundMoney(overdueLoans.reduce((sum, loan) => {
+        const item = equipment.find((e) => e.assetTag === loan.assetTag);
+        return sum + loan.getCurrentLateFee(item);
+    }, 0));
+    const depositsHeld = roundMoney(openLoans.reduce((sum, l) => sum + l.depositHeld, 0));
+
+    return {
+        returnedLoans,
+        openLoans,
+        overdueLoans,
+        usageFees,
+        lateFeesReturned,
+        damageFees,
+        totalFeesCollected,
+        accruedLateFees,
+        depositsHeld
+    };
+}
+
 // --- Section 1: Dashboard ---
 function renderDashboard(equipment, borrowers, loans) {
     const S = CONFIG.equipmentStatuses;
     const L = CONFIG.loanStatuses;
+    const totals = computeLoanTotals(equipment, loans);
     const serviceItems = equipment.filter((i) => i.status === S.SERVICE_DUE || i.status === S.UNDER_MAINTENANCE);
-    const openLoans = loans
-        .filter((l) => l.status !== L.RETURNED)
-        .sort((a, b) => b.getDaysOverdue() - a.getDaysOverdue());
+    const openLoans = [...totals.openLoans].sort((a, b) => b.getDaysOverdue() - a.getDaysOverdue());
 
     byId("stat-total-eq").textContent = equipment.length;
     byId("stat-available").textContent = equipment.filter((i) => i.status === S.AVAILABLE).length;
     byId("stat-active-loans").textContent = openLoans.length;
-    byId("stat-overdue-loans").textContent = openLoans.filter((l) => l.status === L.OVERDUE).length;
+    byId("stat-overdue-loans").textContent = totals.overdueLoans.length;
     byId("stat-service-needed").textContent = serviceItems.length;
     byId("stat-total-owed").textContent = money(borrowers.reduce((sum, b) => sum + b.unpaidBalance, 0));
+    byId("stat-fees-collected").textContent = money(totals.totalFeesCollected);
+    byId("stat-accrued-late").textContent = money(totals.accruedLateFees);
 
     fillTable("dashboard-loans-tbody", openLoans.map((loan) => {
         const item = equipment.find((e) => e.assetTag === loan.assetTag);
         const br = borrowers.find((b) => b.borrowerId === loan.borrowerId);
-        return makeRow([
+        const row = makeRow([
             loan.loanRef,
             item ? `${item.assetTag} — ${item.name}` : loan.assetTag,
             br ? br.fullName : loan.borrowerId,
             loan.dueDate,
             loan.getDaysOverdue(),
+            money(loan.getCurrentLateFee(item)),
             makeBadge(loan.status)
         ]);
-    }), 6, "No active or overdue loans right now.");
+        if (loan.status === L.OVERDUE) row.classList.add("row-overdue");
+        return row;
+    }), 7, "No active or overdue loans right now.");
 
     fillTable("dashboard-service-tbody", serviceItems.map((i) =>
         makeRow([i.assetTag, i.name, i.category, i.condition, makeBadge(i.status)])
@@ -374,7 +408,7 @@ function renderLoansTable(loans, equipment, borrowers, statusFilter) {
             ? makeBtn("Return", "btn btn-primary btn-small", "return", loan.loanRef)
             : (loan.returnDate ? `Returned ${loan.returnDate}` : "Done");
 
-        return makeRow([
+        const row = makeRow([
             loan.loanRef,
             item ? `${item.assetTag} — ${item.name}` : loan.assetTag,
             br ? br.fullName : loan.borrowerId,
@@ -385,6 +419,10 @@ function renderLoansTable(loans, equipment, borrowers, statusFilter) {
             makeBadge(loan.status),
             action
         ]);
+        if (loan.status === CONFIG.loanStatuses.OVERDUE) {
+            row.classList.add("row-overdue");
+        }
+        return row;
     }), 9, "No loans match the selected status.");
 }
 
@@ -420,6 +458,83 @@ function renderReturnPanel(loan, item, borrower) {
 
 const hideReturnPanel = () => { byId("return-panel").hidden = true; };
 
+// --- Section 5: Reports ---
+function renderReports(equipment, borrowers, loans) {
+    const S = CONFIG.equipmentStatuses;
+    const L = CONFIG.loanStatuses;
+    const totals = computeLoanTotals(equipment, loans);
+
+    // 1. Equipment counts & replacement values for all 5 statuses (bracket notation + reduce)
+    const statusOrder = [S.AVAILABLE, S.ON_LOAN, S.UNDER_MAINTENANCE, S.SERVICE_DUE, S.RETIRED];
+    const statusSummary = statusOrder.reduce((acc, status) => {
+        acc[status] = { count: 0, value: 0 };
+        return acc;
+    }, {});
+
+    equipment.forEach((item) => {
+        if (!statusSummary[item.status]) {
+            statusSummary[item.status] = { count: 0, value: 0 };
+        }
+        statusSummary[item.status].count += 1;
+        statusSummary[item.status].value = roundMoney(statusSummary[item.status].value + item.replacementValue);
+    });
+
+    const statusRows = statusOrder.map((status) =>
+        makeRow([makeBadge(status), statusSummary[status].count, money(statusSummary[status].value)])
+    );
+    const totalValue = equipment.reduce((sum, item) => sum + item.replacementValue, 0);
+    const totalRow = makeRow([
+        makeEl("strong", "Total"),
+        makeEl("strong", String(equipment.length)),
+        makeEl("strong", money(totalValue))
+    ]);
+    totalRow.classList.add("row-total");
+    statusRows.push(totalRow);
+    fillTable("report-status-tbody", statusRows, 3, "No equipment in inventory.");
+
+    // 2. Financial summary cards
+    const totalUnpaid = borrowers.reduce((sum, b) => sum + b.unpaidBalance, 0);
+    byId("rep-total-fees").textContent = money(totals.totalFeesCollected);
+    byId("rep-usage-fees").textContent = money(totals.usageFees);
+    byId("rep-late-fees").textContent = money(totals.lateFeesReturned);
+    byId("rep-damage-fees").textContent = money(totals.damageFees);
+    byId("rep-accrued-late").textContent = money(totals.accruedLateFees);
+    byId("rep-unpaid-balances").textContent = money(totalUnpaid);
+    byId("rep-deposits-held").textContent = money(totals.depositsHeld);
+    byId("rep-returned-count").textContent = totals.returnedLoans.length;
+
+    // 3. Overdue loans & current accrued late fees (sorted most overdue first)
+    const overdueSorted = [...totals.overdueLoans].sort((a, b) => b.getDaysOverdue() - a.getDaysOverdue());
+    fillTable("report-overdue-tbody", overdueSorted.map((loan) => {
+        const item = equipment.find((e) => e.assetTag === loan.assetTag);
+        const br = borrowers.find((b) => b.borrowerId === loan.borrowerId);
+        const row = makeRow([
+            loan.loanRef,
+            item ? `${item.assetTag} — ${item.name}` : loan.assetTag,
+            br ? br.fullName : loan.borrowerId,
+            loan.dueDate,
+            loan.getDaysOverdue(),
+            money(loan.getCurrentLateFee(item))
+        ]);
+        row.classList.add("row-overdue");
+        return row;
+    }), 6, "No overdue loans — everything is on time.");
+
+    // 4. Borrowers with unpaid balances (sorted highest balance first)
+    const owingBorrowers = borrowers
+        .filter((b) => b.unpaidBalance > 0)
+        .sort((a, b) => b.unpaidBalance - a.unpaidBalance);
+
+    fillTable("report-balances-tbody", owingBorrowers.map((b) => {
+        const hasOverdue = totals.openLoans.some((l) => l.borrowerId === b.borrowerId && l.status === L.OVERDUE);
+        const blocked = b.isBlocked(hasOverdue);
+        const standing = blocked
+            ? makeBadge(hasOverdue ? "Blocked (Overdue)" : "Blocked (Balance)", "badge-danger")
+            : makeBadge("Good Standing", "badge-ok");
+        return makeRow([b.borrowerId, b.fullName, b.borrowerType, money(b.unpaidBalance), standing]);
+    }), 5, "No unpaid borrower balances right now.");
+}
+
 function renderAll(state, loanStatusFilter = "All") {
     renderActiveSection(state.uiState.activeSection);
     syncFilterInputs(state.uiState);
@@ -429,4 +544,5 @@ function renderAll(state, loanStatusFilter = "All") {
     renderLoanDropdowns(state.borrowers, state.equipment);
     renderLoanPreview(state.borrowers, state.equipment);
     renderLoansTable(state.loans, state.equipment, state.borrowers, loanStatusFilter);
+    renderReports(state.equipment, state.borrowers, state.loans);
 }

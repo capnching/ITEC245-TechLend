@@ -243,6 +243,14 @@ class Loan {
         return Math.max(0, daysBetween(this.dueDate, end));
     }
 
+    // BR9: Late fee as of a given date (or return date once returned), capped at 50% of value
+    getCurrentLateFee(equipment, asOfDate = todayString()) {
+        if (!equipment) return 0;
+        const daysOverdue = this.getDaysOverdue(asOfDate);
+        const maxLate = equipment.replacementValue * CONFIG.lateFeeCapRate;
+        return roundMoney(Math.min(daysOverdue * PARAMS.lateFeePerDay, maxLate));
+    }
+
     calculateSettlement(equipment, borrower, condition, returnDate = todayString()) {
         const billableDays = Math.max(CONFIG.minBillableDays, daysBetween(this.loanDate, returnDate));
         const daysOverdue = Math.max(0, daysBetween(this.dueDate, returnDate));

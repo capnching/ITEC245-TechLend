@@ -505,6 +505,16 @@ th[aria-sort="descending"] .sort-indicator {
     opacity: 1;
 }
 
+/* Highlight overdue loan rows & summary total rows (uses theme variables) */
+tr.row-overdue td {
+    background-color: var(--danger-bg);
+}
+
+tr.row-total td {
+    background-color: var(--surface-alt);
+    border-top: 2px solid var(--border);
+}
+
 /* Responsive layout for phones and narrow screens (~375px) */
 @media (max-width: 600px) {
     .container {
