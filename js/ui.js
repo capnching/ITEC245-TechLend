@@ -234,6 +234,40 @@ function renderBorrowersTable(borrowers, loans) {
     }), 8, "No borrowers registered yet.");
 }
 
+function renderBorrowerFormEdit(borrower) {
+    const form = byId("borrower-form");
+    clearAllErrors(form);
+    byId("borrower-form-title").textContent = `Edit Borrower — ${borrower.fullName}`;
+    byId("borrower-submit-btn").textContent = "Save Changes";
+    byId("borrower-cancel-edit").hidden = false;
+
+    const radio = form.querySelector(`input[name='borrowerType'][value='${borrower.borrowerType}']`);
+    if (radio) radio.checked = true;
+    form.querySelectorAll("input[name='borrowerType']").forEach((r) => { r.disabled = true; });
+
+    const idField = byId("borrower-id");
+    idField.value = borrower.borrowerId;
+    idField.disabled = true;
+
+    byId("borrower-name").value = borrower.fullName;
+    byId("borrower-email").value = borrower.email;
+    byId("borrower-mobile").value = borrower.mobile;
+
+    byId("borrower-name").focus();
+    form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function resetBorrowerFormMode() {
+    const form = byId("borrower-form");
+    form.reset();
+    clearAllErrors(form);
+    byId("borrower-form-title").textContent = "Register Borrower";
+    byId("borrower-submit-btn").textContent = "Register Borrower";
+    byId("borrower-cancel-edit").hidden = true;
+    byId("borrower-id").disabled = false;
+    form.querySelectorAll("input[name='borrowerType']").forEach((r) => { r.disabled = false; });
+}
+
 function renderPaymentPanel(borrower) {
     byId("payment-summary").textContent =
         `${borrower.fullName} (${borrower.borrowerId}) — Current balance: ${money(borrower.unpaidBalance)} ${CONFIG.currency}`;

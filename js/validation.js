@@ -21,7 +21,7 @@ const isPositiveNumber = function (rawValue) {
 };
 
 // --- Form 1: Register Borrower ---
-function validateBorrowerForm(data, emailField, borrowers) {
+function validateBorrowerForm(data, emailField, borrowers, editingBorrowerId = null) {
     const errors = {};
     const type = data.borrowerType;
     const id = data.borrowerId.trim();
@@ -39,7 +39,7 @@ function validateBorrowerForm(data, emailField, borrowers) {
         errors["borrower-id"] = "Student ID must be exactly 8 digits (e.g. 00085828).";
     } else if (type === CONFIG.borrowerTypes.STAFF && !PATTERNS.staffId.test(id)) {
         errors["borrower-id"] = "Staff ID must be STF- followed by 4 digits (e.g. STF-0001).";
-    } else if (borrowers.some((b) => b.borrowerId === id)) {
+    } else if (borrowers.some((b) => b.borrowerId === id && b.borrowerId !== editingBorrowerId)) {
         errors["borrower-id"] = "A borrower with this ID is already registered.";
     }
 

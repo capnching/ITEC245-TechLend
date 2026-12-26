@@ -5,6 +5,7 @@ let state = { equipment: [], borrowers: [], loans: [], uiState: null };
 let nextLoanRef = null;
 let loanStatusFilter = "All";
 let activeBorrowerId = null;
+let editingBorrowerId = null;
 let activeLoanRef = null;
 let currentTheme = "light";
 let overdueTimerId = null;
@@ -30,6 +31,10 @@ function closeOpenPanels() {
     activeLoanRef = null;
     hidePaymentPanel();
     hideReturnPanel();
+    if (editingBorrowerId !== null) {
+        editingBorrowerId = null;
+        resetBorrowerFormMode();
+    }
 }
 
 // --- Timer API: Live Overdue Status Check ---
@@ -142,19 +147,33 @@ function handleBorrowerSubmit(e) {
     const form = e.target;
     clearAllErrors(form);
 
+    const existing = editingBorrowerId
+        ? state.borrowers.find((b) => b.borrowerId === editingBorrowerId)
+        : null;
     const emailField = byId("borrower-email");
     const selectedType = form.querySelector("input[name='borrowerType']:checked");
     const data = {
-        borrowerType: selectedType ? selectedType.value : "",
-        borrowerId: byId("borrower-id").value,
+        borrowerType: existing ? existing.borrowerType : (selectedType ? selectedType.value : ""),
+        borrowerId: existing ? existing.borrowerId : byId("borrower-id").value,
         fullName: byId("borrower-name").value,
         email: emailField.value,
         mobile: byId("borrower-mobile").value
     };
 
-    const errors = validateBorrowerForm(data, emailField, state.borrowers);
+    const errors = validateBorrowerForm(data, emailField, state.borrowers, editingBorrowerId);
     if (Object.keys(errors).length > 0) {
         showErrors(errors);
+        return;
+    }
+
+    if (existing) {
+        existing.fullName = data.fullName.trim();
+        existing.email = data.email.trim();
+        existing.mobile = data.mobile.trim();
+        persist();
+        closeOpenPanels();
+        refreshUI();
+        showBanner(`Updated ${existing.fullName} (${existing.borrowerId}).`);
         return;
     }
 
@@ -173,12 +192,52 @@ function handleBorrowerSubmit(e) {
 }
 
 function handleBorrowerAction(e) {
-    const btn = e.target.closest("button[data-action='pay']");
+    const btn = e.target.closest("button[data-action]");
     if (!btn) return;
     const borrower = state.borrowers.find((b) => b.borrowerId === btn.dataset.id);
     if (!borrower) return;
-    activeBorrowerId = borrower.borrowerId;
-    renderPaymentPanel(borrower);
+
+    const action = btn.dataset.action;
+
+    if (action === "pay") {
+        closeOpenPanels();
+        activeBorrowerId = borrower.borrowerId;
+        renderPaymentPanel(borrower);
+        return;
+    }
+
+    if (action === "edit") {
+        closeOpenPanels();
+        editingBorrowerId = borrower.borrowerId;
+        renderBorrowerFormEdit(borrower);
+        return;
+    }
+
+    if (action === "delete") {
+        const activeLoans = state.loans.filter(
+            (l) => l.borrowerId === borrower.borrowerId && l.status !== CONFIG.loanStatuses.RETURNED
+        );
+        if (activeLoans.length > 0) {
+            showBanner(
+                `Cannot delete ${borrower.fullName}: has ${activeLoans.length} active or overdue loan(s).`,
+                "error"
+            );
+            return;
+        }
+
+        const balanceNote = borrower.unpaidBalance > 0
+            ? ` Note: they have an unpaid balance of ${money(borrower.unpaidBalance)} ${CONFIG.currency}.`
+            : "";
+        if (!confirm(`Delete ${borrower.fullName} (${borrower.borrowerId})?${balanceNote}`)) return;
+
+        state.borrowers = state.borrowers.filter((b) => b.borrowerId !== borrower.borrowerId);
+        if (activeBorrowerId === borrower.borrowerId || editingBorrowerId === borrower.borrowerId) {
+            closeOpenPanels();
+        }
+        persist();
+        refreshUI();
+        showBanner(`Deleted ${borrower.fullName} (${borrower.borrowerId}).`);
+    }
 }
 
 function handlePaymentSubmit(e) {
@@ -320,6 +379,7 @@ function wireEvents() {
     byId("equipment-tbody").addEventListener("click", handleEquipmentAction);
 
     byId("borrower-form").addEventListener("submit", handleBorrowerSubmit);
+    byId("borrower-cancel-edit").addEventListener("click", closeOpenPanels);
     byId("borrowers-tbody").addEventListener("click", handleBorrowerAction);
     byId("payment-form").addEventListener("submit", handlePaymentSubmit);
     byId("payment-cancel").addEventListener("click", closeOpenPanels);
