@@ -468,3 +468,66 @@ th {
     border-top: 1px solid var(--border);
     background-color: var(--surface);
 }
+
+/* Responsive layout for phones and narrow screens (~375px) */
+@media (max-width: 600px) {
+    .container {
+        padding: 0.9rem 0.75rem 1.5rem;
+    }
+
+    .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .header-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .nav-inner {
+        gap: 0.35rem;
+    }
+
+    .nav-btn {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 0.45rem 0.6rem;
+        font-size: 0.88rem;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .panel {
+        padding: 0.9rem;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .narrow-field {
+        max-width: 100%;
+    }
+
+    .toolbar,
+    .filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-item input,
+    .filter-item select,
+    .filters .btn,
+    .btn-row .btn,
+    form>.btn[type="submit"] {
+        width: 100%;
+    }
+
+    .radio-group {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+}
