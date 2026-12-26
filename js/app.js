@@ -430,6 +430,8 @@ function wireEvents() {
     byId("eq-filter-status").addEventListener("change", handleFilterChange);
     byId("eq-clear-filters").addEventListener("click", handleClearFilters);
     byId("equipment-tbody").addEventListener("click", handleEquipmentAction);
+    const eqThead = byId("equipment-tbody").closest("table")?.querySelector("thead");
+    if (eqThead) eqThead.addEventListener("click", handleEquipmentSort);
 
     byId("borrower-form").addEventListener("submit", handleBorrowerSubmit);
     byId("borrower-cancel-edit").addEventListener("click", closeOpenPanels);
