@@ -119,7 +119,13 @@ function showErrors(errors) {
         showError(id, msg);
         if (!firstInvalid) firstInvalid = byId(id);
     }
-    if (firstInvalid) firstInvalid.focus();
+    if (firstInvalid) {
+        // A <fieldset> is not focusable by default, so move focus to its first enabled control
+        const target = firstInvalid.tagName === "FIELDSET"
+            ? (firstInvalid.querySelector("input:not(:disabled), select:not(:disabled), textarea:not(:disabled)") || firstInvalid)
+            : firstInvalid;
+        target.focus();
+    }
 }
 
 // --- Navigation & Theme ---
