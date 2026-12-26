@@ -146,7 +146,7 @@ function validateLoanForm(data, borrowers, equipmentList, loans) {
     } else if (data.loanDate) {
         const lengthDays = daysBetween(data.loanDate, data.dueDate);
         if (lengthDays <= 0) {
-            errors["loan-due"] = "Due date cannot be before the loan date (BR3).";
+            errors["loan-due"] = "Due date must be after the loan date (BR3).";
         } else if (borrower && lengthDays > borrower.getMaxLoanDays()) {
             errors["loan-due"] = `${borrower.borrowerType} loans cannot exceed ${borrower.getMaxLoanDays()} days (BR3).`;
         }
