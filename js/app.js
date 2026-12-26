@@ -255,6 +255,10 @@ function handleLoanAction(e) {
     renderReturnPanel(loan, item, borrower);
 }
 
+function handleLoanSelectionChange() {
+    renderLoanPreview(this.borrowers, this.equipment);
+}
+
 function updateReturnPreview() {
     const loan = state.loans.find((l) => l.loanRef === activeLoanRef);
     if (!loan) return;
@@ -320,8 +324,9 @@ function wireEvents() {
     byId("payment-cancel").addEventListener("click", closeOpenPanels);
 
     byId("loan-form").addEventListener("submit", handleLoanSubmit);
-    byId("loan-borrower").addEventListener("change", () => renderLoanPreview(state.borrowers, state.equipment));
-    byId("loan-equipment").addEventListener("change", () => renderLoanPreview(state.borrowers, state.equipment));
+    const boundLoanPreview = handleLoanSelectionChange.bind(state);
+    byId("loan-borrower").addEventListener("change", boundLoanPreview);
+    byId("loan-equipment").addEventListener("change", boundLoanPreview);
     byId("loan-filter-status").addEventListener("change", (e) => {
         loanStatusFilter = e.target.value;
         renderLoansTable(state.loans, state.equipment, state.borrowers, loanStatusFilter);
