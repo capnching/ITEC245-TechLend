@@ -236,6 +236,46 @@ h3 {
     gap: 0.3rem;
 }
 
+.radio-fieldset {
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+
+.radio-fieldset legend {
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0;
+    margin-bottom: 0.3rem;
+}
+
+.radio-group {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.35rem;
+}
+
+.radio-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.radio-option input[type="radio"] {
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.radio-fieldset.is-invalid {
+    border: 2px solid var(--danger);
+    border-radius: 6px;
+    padding: 0.4rem 0.6rem;
+    background-color: var(--danger-bg);
+}
+
 .narrow-field {
     max-width: 280px;
     margin-bottom: 0.9rem;

@@ -213,16 +213,20 @@
                 <h3>Register Borrower</h3>
                 <form id="borrower-form" novalidate>
                     <div class="form-grid">
-                        <div class="form-group">
-                            <label for="borrower-type">Borrower Type <span aria-hidden="true">*</span></label>
-                            <select id="borrower-type" name="borrowerType" required
-                                aria-describedby="borrower-type-error" aria-required="true">
-                                <option value="">— Select type —</option>
-                                <option value="Student">Student</option>
-                                <option value="Staff">Staff</option>
-                            </select>
+                        <fieldset class="form-group radio-fieldset" id="borrower-type" aria-describedby="borrower-type-error">
+                            <legend>Borrower Type <span aria-hidden="true">*</span></legend>
+                            <div class="radio-group">
+                                <label class="radio-option" for="borrower-type-student">
+                                    <input type="radio" id="borrower-type-student" name="borrowerType" value="Student" required>
+                                    <span>Student</span>
+                                </label>
+                                <label class="radio-option" for="borrower-type-staff">
+                                    <input type="radio" id="borrower-type-staff" name="borrowerType" value="Staff" required>
+                                    <span>Staff</span>
+                                </label>
+                            </div>
                             <span class="error-msg" id="borrower-type-error" aria-live="polite"></span>
-                        </div>
+                        </fieldset>
 
                         <div class="form-group">
                             <label for="borrower-id">Borrower ID <span aria-hidden="true">*</span></label>

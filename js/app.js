@@ -143,8 +143,9 @@ function handleBorrowerSubmit(e) {
     clearAllErrors(form);
 
     const emailField = byId("borrower-email");
+    const selectedType = form.querySelector("input[name='borrowerType']:checked");
     const data = {
-        borrowerType: byId("borrower-type").value,
+        borrowerType: selectedType ? selectedType.value : "",
         borrowerId: byId("borrower-id").value,
         fullName: byId("borrower-name").value,
         email: emailField.value,
