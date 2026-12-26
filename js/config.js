@@ -1,11 +1,11 @@
 /*
-* Course: ITEC 245 - TechLand Equipment Loan System
+* Course: ITEC 245 - TechLend Equipment Loan System
 * Student Name: Matthew Chin Ching
 * Student ID: 00085828
 * Personalised Parameters:
 * P1 (Student max loan days): 6
 * P2 (Late fee per day, TTD): 10.00
-* P3 (Service inteval, loans): 5
+* P3 (Service interval, loans): 5
 * P4 (Camera fee per day, TTD): 20.00 
 */
 

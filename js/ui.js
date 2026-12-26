@@ -259,13 +259,16 @@ function renderBorrowersTable(borrowers, loans) {
             ? makeBadge(hasOverdue ? "Blocked (Overdue)" : "Blocked (Balance)", "badge-danger")
             : makeBadge("Good Standing", "badge-ok");
 
-        const action = b.unpaidBalance > 0
-            ? makeBtn("Record Payment", "btn btn-secondary btn-small", "pay", b.borrowerId)
-            : "—";
+        const actions = makeEl("div", "", "actions-cell");
+        actions.appendChild(makeBtn("Edit", "btn btn-secondary btn-small", "edit", b.borrowerId));
+        if (b.unpaidBalance > 0) {
+            actions.appendChild(makeBtn("Record Payment", "btn btn-secondary btn-small", "pay", b.borrowerId));
+        }
+        actions.appendChild(makeBtn("Delete", "btn btn-danger btn-small", "delete", b.borrowerId));
 
         return makeRow([
             b.borrowerId, b.fullName, b.borrowerType, contact,
-            `${active.length} / ${b.getMaxActiveLoans()}`, money(b.unpaidBalance), badge, action
+            `${active.length} / ${b.getMaxActiveLoans()}`, money(b.unpaidBalance), badge, actions
         ]);
     }), 8, "No borrowers registered yet.");
 }
