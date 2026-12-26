@@ -469,6 +469,42 @@ th {
     background-color: var(--surface);
 }
 
+/* Sortable table headers */
+.sort-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    font-weight: inherit;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    white-space: nowrap;
+}
+
+.sort-btn:hover {
+    text-decoration: underline;
+}
+
+.sort-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+.sort-indicator {
+    font-size: 0.8em;
+    opacity: 0.45;
+}
+
+th[aria-sort="ascending"] .sort-indicator,
+th[aria-sort="descending"] .sort-indicator {
+    opacity: 1;
+}
+
 /* Responsive layout for phones and narrow screens (~375px) */
 @media (max-width: 600px) {
     .container {

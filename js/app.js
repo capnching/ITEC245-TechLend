@@ -120,6 +120,22 @@ function handleClearFilters() {
     renderEquipmentTable(state.equipment, state.uiState);
 }
 
+function handleEquipmentSort(e) {
+    const btn = e.target.closest("button[data-sort]");
+    if (!btn) return;
+
+    const key = btn.dataset.sort;
+    if (state.uiState.sortKey === key) {
+        state.uiState.sortDir = state.uiState.sortDir === "asc" ? "desc" : "asc";
+    } else {
+        state.uiState.sortKey = key;
+        state.uiState.sortDir = "asc";
+    }
+
+    saveUIState(state.uiState);
+    renderEquipmentTable(state.equipment, state.uiState);
+}
+
 function handleEquipmentSubmit(e) {
     e.preventDefault();
     const form = e.target;

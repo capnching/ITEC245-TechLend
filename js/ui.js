@@ -191,6 +191,42 @@ function renderEquipmentTable(equipment, uiState) {
         (uiState.status === "All" || i.status === uiState.status)
     );
 
+    const sortKey = uiState.sortKey || "";
+    const sortDir = uiState.sortDir === "desc" ? "desc" : "asc";
+
+    if (sortKey) {
+        filtered.sort((a, b) => {
+            const valA = a[sortKey];
+            const valB = b[sortKey];
+            let result = 0;
+
+            if (typeof valA === "number" && typeof valB === "number") {
+                result = valA - valB;
+            } else {
+                result = String(valA).localeCompare(String(valB), undefined, {
+                    numeric: true,
+                    sensitivity: "base"
+                });
+            }
+
+            return sortDir === "desc" ? -result : result;
+        });
+    }
+
+    const eqTable = byId("equipment-tbody").closest("table");
+    if (eqTable) {
+        eqTable.querySelectorAll("thead th[data-sort-col]").forEach((th) => {
+            const indicator = th.querySelector(".sort-indicator");
+            if (th.dataset.sortCol === sortKey) {
+                th.setAttribute("aria-sort", sortDir === "desc" ? "descending" : "ascending");
+                if (indicator) indicator.textContent = sortDir === "desc" ? " ▼" : " ▲";
+            } else {
+                th.setAttribute("aria-sort", "none");
+                if (indicator) indicator.textContent = " ↕";
+            }
+        });
+    }
+
     byId("eq-count").textContent = `Showing ${filtered.length} of ${equipment.length} items`;
 
     fillTable("equipment-tbody", filtered.map((i) => {

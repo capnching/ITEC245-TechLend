@@ -188,18 +188,46 @@
 
                 <div class="table-wrap">
                     <table>
-                        <thead>
-                            <tr>
-                                <th>Asset Tag</th>
-                                <th>Name</th>
-                                <th>Category</th>
-                                <th>Value (TTD)</th>
-                                <th>Condition</th>
-                                <th>Loans Done</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
+                    <thead>
+                        <tr>
+                            <th data-sort-col="assetTag" aria-sort="none">
+                                <button type="button" class="sort-btn" data-sort="assetTag">
+                                    Asset Tag<span class="sort-indicator" aria-hidden="true"> ↕</span>
+                                </button>
+                            </th>
+                            <th data-sort-col="name" aria-sort="none">
+                                <button type="button" class="sort-btn" data-sort="name">
+                                    Name<span class="sort-indicator" aria-hidden="true"> ↕</span>
+                                </button>
+                            </th>
+                            <th data-sort-col="category" aria-sort="none">
+                                <button type="button" class="sort-btn" data-sort="category">
+                                    Category<span class="sort-indicator" aria-hidden="true"> ↕</span>
+                                </button>
+                            </th>
+                            <th data-sort-col="replacementValue" aria-sort="none">
+                                <button type="button" class="sort-btn" data-sort="replacementValue">
+                                    Value (TTD)<span class="sort-indicator" aria-hidden="true"> ↕</span>
+                                </button>
+                            </th>
+                            <th data-sort-col="condition" aria-sort="none">
+                                <button type="button" class="sort-btn" data-sort="condition">
+                                    Condition<span class="sort-indicator" aria-hidden="true"> ↕</span>
+                                </button>
+                            </th>
+                            <th data-sort-col="completedLoans" aria-sort="none">
+                                <button type="button" class="sort-btn" data-sort="completedLoans">
+                                    Loans<span class="sort-indicator" aria-hidden="true"> ↕</span>
+                                </button>
+                            </th>
+                            <th data-sort-col="status" aria-sort="none">
+                                <button type="button" class="sort-btn" data-sort="status">
+                                    Status<span class="sort-indicator" aria-hidden="true"> ↕</span>
+                                </button>
+                            </th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
                         <tbody id="equipment-tbody"></tbody>
                     </table>
                 </div>
