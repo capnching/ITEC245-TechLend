@@ -165,22 +165,30 @@
                 <div class="toolbar">
                     <h3>Inventory List</h3>
                     <div class="filters">
-                        <input type="search" id="eq-search" placeholder="Search name or tag..."
-                            aria-label="Search equipment">
-                        <select id="eq-filter-category" aria-label="Filter by category">
-                            <option value="All">All Categories</option>
-                            <option value="Laptop">Laptop</option>
-                            <option value="Camera">Camera</option>
-                            <option value="Projector">Projector</option>
-                        </select>
-                        <select id="eq-filter-status" aria-label="Filter by status">
-                            <option value="All">All Statuses</option>
-                            <option value="Available">Available</option>
-                            <option value="On Loan">On Loan</option>
-                            <option value="Service Due">Service Due</option>
-                            <option value="Under Maintenance">Under Maintenance</option>
-                            <option value="Retired">Retired</option>
-                        </select>
+                        <div class="filter-item">
+                            <label for="eq-search">Search</label>
+                            <input type="search" id="eq-search" placeholder="Search name or tag...">
+                        </div>
+                        <div class="filter-item">
+                            <label for="eq-filter-category">Category</label>
+                            <select id="eq-filter-category">
+                                <option value="All">All Categories</option>
+                                <option value="Laptop">Laptop</option>
+                                <option value="Camera">Camera</option>
+                                <option value="Projector">Projector</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label for="eq-filter-status">Status</label>
+                            <select id="eq-filter-status">
+                                <option value="All">All Statuses</option>
+                                <option value="Available">Available</option>
+                                <option value="On Loan">On Loan</option>
+                                <option value="Service Due">Service Due</option>
+                                <option value="Under Maintenance">Under Maintenance</option>
+                                <option value="Retired">Retired</option>
+                            </select>
+                        </div>
                         <button type="button" id="eq-clear-filters" class="btn btn-secondary btn-small">Reset</button>
                     </div>
                 </div>
@@ -415,9 +423,8 @@
                 </form>
             </div>
 
-            <div class="panel">
-                <div class="toolbar">
-                    <h3>Loan History</h3>
+            <div class="toolbar">
+                <h3>Loan History</h3>
                 <div class="filters">
                     <div class="filter-item">
                         <label for="loan-filter-status">Status</label>
@@ -429,8 +436,9 @@
                         </select>
                     </div>
                 </div>
-
-                <div class="table-wrap">
+            </div>
+            
+            <div class="table-wrap">
                     <table>
                         <thead>
                             <tr>
