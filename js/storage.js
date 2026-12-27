@@ -76,18 +76,23 @@ function saveAppData(equipment, borrowers, loans) {
 }
 
 function loadAppData() {
-    const rawEq = localStorage.getItem(CONFIG.storageKeys.equipment);
-    const rawBr = localStorage.getItem(CONFIG.storageKeys.borrowers);
-    const rawLn = localStorage.getItem(CONFIG.storageKeys.loans);
-
-    // First visit: seed sample data only when storage is empty
-    if (rawEq === null && rawBr === null && rawLn === null) {
-        const sample = createSampleData();
-        saveAppData(sample.equipment, sample.borrowers, sample.loans);
-        return { ...sample, warning: null };
-    }
-
     try {
+        const rawEq = localStorage.getItem(CONFIG.storageKeys.equipment);
+        const rawBr = localStorage.getItem(CONFIG.storageKeys.borrowers);
+        const rawLn = localStorage.getItem(CONFIG.storageKeys.loans);
+
+        // First visit: seed sample data only when all three keys are empty
+        if (rawEq === null && rawBr === null && rawLn === null) {
+            const sample = createSampleData();
+            saveAppData(sample.equipment, sample.borrowers, sample.loans);
+            return { ...sample, warning: null };
+        }
+
+        // If only some keys exist, throw without overwriting the remaining keys
+        if (rawEq === null || rawBr === null || rawLn === null) {
+            throw new Error("One or more stored keys are missing.");
+        }
+
         const parsedEq = JSON.parse(rawEq);
         const parsedBr = JSON.parse(rawBr);
         const parsedLn = JSON.parse(rawLn);
@@ -169,10 +174,4 @@ function getCookie(name) {
         }
     }
     return null;
-}
-
-function deleteCookie(name) {
-    document.cookie =
-        encodeURIComponent(name) +
-        "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
 }
