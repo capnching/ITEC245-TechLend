@@ -431,6 +431,7 @@ function renderReturnBreakdown(loan, item, borrower, returnDate, condition) {
     box.textContent = "";
     if (!returnDate) { box.textContent = "Select a return date to preview the settlement."; return; }
     if (daysBetween(loan.loanDate, returnDate) < 0) { box.textContent = "Return date cannot be before the loan date."; return; }
+    if (daysBetween(todayString(), returnDate) > 0) { box.textContent = "Return date cannot be in the future."; return; }
 
     const bill = loan.calculateSettlement(item, borrower, condition, returnDate);
     const summary = bill.settlement < 0
