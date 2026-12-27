@@ -139,6 +139,8 @@ function validateLoanForm(data, borrowers, equipmentList, loans) {
 
     if (!data.loanDate) {
         errors["loan-date"] = "Loan date is required.";
+    } else if (daysBetween(todayString(), data.loanDate) > 0) {
+        errors["loan-date"] = "Loan date cannot be in the future.";
     }
 
     if (!data.dueDate) {
