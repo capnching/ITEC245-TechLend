@@ -9,6 +9,7 @@ let editingBorrowerId = null;
 let activeLoanRef = null;
 let currentTheme = "light";
 let overdueTimerId = null;
+let lastCheckedDay = null;
 
 // --- Small Helpers ---
 function persist() {
@@ -39,16 +40,17 @@ function closeOpenPanels() {
 
 // --- Timer API: Live Overdue Status Check ---
 function checkOverdueLoans() {
+    const today = todayString();
+    const dayChanged = today !== lastCheckedDay;
     let changed = false;
     for (const loan of state.loans) {
         const before = loan.status;
-        if (loan.refreshOverdueStatus() !== before) changed = true;
+        if (loan.refreshOverdueStatus(today) !== before) changed = true;
     }
+    lastCheckedDay = today;
     updateLastChecked();
-    if (changed) {
-        persist();
-        refreshUI();
-    }
+    if (changed) persist();
+    if (changed || dayChanged) refreshUI();
 }
 
 // --- Event Handlers ---
@@ -399,6 +401,20 @@ function handleReturnSubmit(e) {
         showErrors({ "return-date": "Return date cannot be before the loan date." });
         return;
     }
+
+    if (daysBetween(loan.loanDate, returnDate) < 0) {
+        showErrors({ "return-date": "Return date cannot be before the loan date." });
+        return;
+    }
+    if (daysBetween(todayString(), returnDate) > 0) {
+        showErrors({ "return-date": "Return date cannot be in the future." });
+        return;
+    }
+    if (!CONFIG.returnConditions.includes(condition)) {
+        showErrors({ "return-condition": "Select a valid condition." });
+        return;
+    }
+
     if (!CONFIG.returnConditions.includes(condition)) {
         showErrors({ "return-condition": "Select a valid condition." });
         return;
@@ -476,6 +492,7 @@ function init() {
     }
 
     // Timer API: re-check overdue status every 60 seconds
+    lastCheckedDay = todayString();
     overdueTimerId = setInterval(checkOverdueLoans, 60000);
 }
 
