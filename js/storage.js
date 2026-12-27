@@ -128,8 +128,8 @@ function loadAppData() {
 // Finds the highest existing LN-XXXX number to seed the closure counter
 function getHighestLoanNumber(loans) {
     let max = 0;
-    for (const loan of loans) {
-        const num = Number(loan.loanRef.replace("LN-", ""));
+    for (let i = 0; i < loans.length; i += 1) {
+        const num = Number(loans[i].loanRef.replace("LN-", ""));
         if (num > max) max = num;
     }
     return max;
