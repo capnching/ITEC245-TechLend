@@ -36,7 +36,6 @@ const CONFIG = Object.freeze({
 
     // BR7: Usage fees (any part of a day counts as 1 full day; staff pay no usage fee)
     minBillableDays: 1,
-    staffPaysUsageFee: false,
     dailyUsageFees: Object.freeze({
         Laptop: 0.00,
         Camera: PARAMS.cameraFeePerDay, // Referenced from PARAMS so P4 lives in one place
