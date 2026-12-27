@@ -7,7 +7,7 @@ let loanStatusFilter = "All";
 let activeBorrowerId = null;
 let editingBorrowerId = null;
 let activeLoanRef = null;
-let currentTheme = "light";
+let themeManager = null;
 let overdueTimerId = null;
 let lastCheckedDay = null;
 let storageBlocked = false;
@@ -67,10 +67,22 @@ function handleNavClick(e) {
     renderActiveSection(state.uiState.activeSection);
 }
 
-function handleThemeToggle() {
-    currentTheme = currentTheme === "dark" ? "light" : "dark";
-    setCookie(CONFIG.storageKeys.themeCookie, currentTheme, 30);
-    renderTheme(currentTheme);
+class ThemeManager {
+    constructor(cookieName, expiryDays = 30) {
+        this.cookieName = cookieName;
+        this.expiryDays = expiryDays;
+        this.currentTheme = getCookie(cookieName) || "light";
+    }
+
+    apply() {
+        renderTheme(this.currentTheme);
+    }
+
+    toggle() {
+        this.currentTheme = this.currentTheme === "dark" ? "light" : "dark";
+        setCookie(this.cookieName, this.currentTheme, this.expiryDays);
+        this.apply();
+    }
 }
 
 function handleResetData() {
@@ -376,7 +388,7 @@ function handleLoanAction(e) {
 }
 
 function handleLoanSelectionChange() {
-    renderLoanPreview(this.borrowers, this.equipment);
+    renderLoanPreview(state.borrowers, state.equipment);
 }
 
 function updateReturnPreview() {
@@ -433,7 +445,7 @@ function handleReturnSubmit(e) {
 // --- Startup ---
 function wireEvents() {
     byId("main-nav").addEventListener("click", handleNavClick);
-    byId("theme-toggle").addEventListener("click", handleThemeToggle);
+    byId("theme-toggle").addEventListener("click", themeManager.toggle.bind(themeManager));
     byId("reset-data-btn").addEventListener("click", handleResetData);
 
     byId("equipment-form").addEventListener("submit", handleEquipmentSubmit);
@@ -453,8 +465,8 @@ function wireEvents() {
 
     byId("loan-form").addEventListener("submit", handleLoanSubmit);
     const boundLoanPreview = handleLoanSelectionChange.bind(state);
-    byId("loan-borrower").addEventListener("change", boundLoanPreview);
-    byId("loan-equipment").addEventListener("change", boundLoanPreview);
+    byId("loan-borrower").addEventListener("change", handleLoanSelectionChange);
+    byId("loan-equipment").addEventListener("change", handleLoanSelectionChange);
     byId("loan-filter-status").addEventListener("change", (e) => {
         loanStatusFilter = e.target.value;
         state.uiState.loanStatus = loanStatusFilter;
@@ -479,8 +491,8 @@ function init() {
 
     nextLoanRef = createLoanRefGenerator(getHighestLoanNumber(state.loans));
 
-    currentTheme = getCookie(CONFIG.storageKeys.themeCookie) || "light";
-    renderTheme(currentTheme);
+    themeManager = new ThemeManager(CONFIG.storageKeys.themeCookie);
+    themeManager.apply();
 
     setDefaultLoanDates();
     wireEvents();
