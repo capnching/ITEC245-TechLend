@@ -145,10 +145,10 @@ function saveUIState(uiState) {
 }
 
 function loadUIState() {
-    const fallback = { activeSection: "dashboard", search: "", category: "All", status: "All" };
+    const fallback = { activeSection: "dashboard", search: "", category: "All", status: "All", loanStatus: "All" };
     try {
         const raw = sessionStorage.getItem(CONFIG.storageKeys.uiState);
-        return raw ? JSON.parse(raw) : fallback;
+        return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
     } catch (err) {
         return fallback;
     }

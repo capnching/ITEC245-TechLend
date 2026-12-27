@@ -83,6 +83,7 @@ function handleResetData() {
     state.uiState = loadUIState();
 
     loanStatusFilter = "All";
+    state.uiState.loanStatus = "All";
     byId("loan-filter-status").value = "All";
     nextLoanRef = createLoanRefGenerator(getHighestLoanNumber(state.loans));
 
@@ -451,6 +452,8 @@ function wireEvents() {
     byId("loan-equipment").addEventListener("change", boundLoanPreview);
     byId("loan-filter-status").addEventListener("change", (e) => {
         loanStatusFilter = e.target.value;
+        state.uiState.loanStatus = loanStatusFilter;
+        saveUIState(state.uiState);
         renderLoansTable(state.loans, state.equipment, state.borrowers, loanStatusFilter);
     });
     byId("loans-tbody").addEventListener("click", handleLoanAction);
@@ -466,6 +469,8 @@ function init() {
     state.borrowers = loaded.borrowers;
     state.loans = loaded.loans;
     state.uiState = loadUIState();
+    loanStatusFilter = state.uiState.loanStatus || "All";
+    byId("loan-filter-status").value = loanStatusFilter;
 
     nextLoanRef = createLoanRefGenerator(getHighestLoanNumber(state.loans));
 
