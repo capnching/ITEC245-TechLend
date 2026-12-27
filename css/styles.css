@@ -7,8 +7,8 @@
     --text: #1f2937;
     --muted: #52606d;
     --border: #d5dce4;
-    --accent: #1d4ed8;
-    --accent-hover: #1e40af;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
     --danger: #b91c1c;
     --danger-bg: #fef2f2;
     --success: #166534;
@@ -138,6 +138,9 @@ h3 {
     border-radius: 6px;
     border: 1px solid var(--border);
     font-weight: 500;
+    position: sticky;
+    top: 0.5rem;
+    z-index: 100;
 }
 
 .banner.success {
@@ -544,17 +547,32 @@ tr.row-total td {
         font-size: 0.88rem;
     }
 
-    .stats-grid {
-        grid-template-columns: 1fr 1fr;
-    }
+   .stats-grid {
+       grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
 
-    .panel {
-        padding: 0.9rem;
-    }
+   .panel {
+       padding: 0.9rem;
+   }
 
-    .form-grid {
-        grid-template-columns: 1fr;
-    }
+   .form-grid {
+       grid-template-columns: minmax(0, 1fr);
+   }
+
+   .form-group,
+   .filter-item,
+   .table-wrap {
+       min-width: 0;
+   }
+
+   .form-group select,
+   .form-group input,
+   .filter-item select,
+   .filter-item input {
+       width: 100%;
+       min-width: 0;
+       max-width: 100%;
+   }
 
     .narrow-field {
         max-width: 100%;
