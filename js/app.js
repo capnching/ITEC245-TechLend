@@ -10,12 +10,16 @@ let activeLoanRef = null;
 let currentTheme = "light";
 let overdueTimerId = null;
 let lastCheckedDay = null;
+let storageBlocked = false;
 
 // --- Small Helpers ---
 function persist() {
-    if (!saveAppData(state.equipment, state.borrowers, state.loans)) {
-        showBanner("Could not save changes to browser storage.", "error", 0);
+    if (storageBlocked) {
+        showBanner("Saving is paused because stored data could not be read. Click Reset Sample Data to overwrite it.", "error");
+        return false;
     }
+    saveAppData(state.equipment, state.borrowers, state.loans);
+    return true;
 }
 
 function refreshUI() {
@@ -483,7 +487,8 @@ function init() {
     updateLastChecked();
 
     if (loaded.warning) {
-        showBanner(loaded.warning, "warning", 0);
+        storageBlocked = true;
+        showBanner(loaded.warning, "error");
     }
 
     // Timer API: re-check overdue status every 60 seconds
