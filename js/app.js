@@ -401,20 +401,10 @@ function handleReturnSubmit(e) {
         showErrors({ "return-date": "Return date cannot be before the loan date." });
         return;
     }
-
-    if (daysBetween(loan.loanDate, returnDate) < 0) {
-        showErrors({ "return-date": "Return date cannot be before the loan date." });
-        return;
-    }
     if (daysBetween(todayString(), returnDate) > 0) {
         showErrors({ "return-date": "Return date cannot be in the future." });
         return;
     }
-    if (!CONFIG.returnConditions.includes(condition)) {
-        showErrors({ "return-condition": "Select a valid condition." });
-        return;
-    }
-
     if (!CONFIG.returnConditions.includes(condition)) {
         showErrors({ "return-condition": "Select a valid condition." });
         return;
