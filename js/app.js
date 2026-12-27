@@ -15,11 +15,11 @@ let storageBlocked = false;
 // --- Small Helpers ---
 function persist() {
     if (storageBlocked) {
-        showBanner("Saving is paused because stored data could not be read. Click Reset Sample Data to overwrite it.", "error");
-        return false;
+        // Delayed so a handler's success banner cannot cover this warning
+        setTimeout(() => showBanner("Not saved: stored data could not be read. Click Reset Sample Data.", "error", 0), 0);
+    } else if (!saveAppData(state.equipment, state.borrowers, state.loans)) {
+        showBanner("Could not save changes to browser storage.", "error", 0);
     }
-    saveAppData(state.equipment, state.borrowers, state.loans);
-    return true;
 }
 
 function refreshUI() {
@@ -81,6 +81,7 @@ function handleResetData() {
     localStorage.clear();
 
     const loaded = loadAppData();
+    storageBlocked = Boolean(loaded.warning);
     state.equipment = loaded.equipment;
     state.borrowers = loaded.borrowers;
     state.loans = loaded.loans;
