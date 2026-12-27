@@ -489,7 +489,7 @@ function init() {
 
     if (loaded.warning) {
         storageBlocked = true;
-        showBanner(loaded.warning, "error");
+        showBanner(loaded.warning, "error", 0);
     }
 
     // Timer API: re-check overdue status every 60 seconds
