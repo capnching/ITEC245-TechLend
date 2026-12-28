@@ -66,5 +66,5 @@ docs/              Report and presentation (PDF)
 
 | Source | What I used it for |
 |---|---|
-| ITEC 245 class notes and demos | 
-| [Youtube - Bro Code] | [https://www.youtube.com/watch?v=lfmg-EJ8gm4] |
+| ITEC 245 class notes and demos | Closure, cookie helpers, form error handling |
+| [Bro Code (YouTube)](https://www.youtube.com/watch?v=lfmg-EJ8gm4) |
