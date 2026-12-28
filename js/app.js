@@ -1,7 +1,7 @@
 // js/app.js - App state, event listeners, cookie theme, and live overdue timer
 "use strict";
 
-let state = { equipment: [], borrowers: [], loans: [], uiState: null };
+const state = { equipment: [], borrowers: [], loans: [], uiState: null };
 let nextLoanRef = null;
 let loanStatusFilter = "All";
 let activeBorrowerId = null;
@@ -90,7 +90,7 @@ function handleResetData() {
         return;
     }
 
-    localStorage.clear();
+    try { localStorage.clear(); } catch (err) { console.error(err); }
 
     const loaded = loadAppData();
     storageBlocked = Boolean(loaded.warning);
@@ -464,7 +464,7 @@ function wireEvents() {
     byId("payment-cancel").addEventListener("click", closeOpenPanels);
 
     byId("loan-form").addEventListener("submit", handleLoanSubmit);
-    const boundLoanPreview = handleLoanSelectionChange.bind(state);
+    // Dropdown changes refresh the loan preview
     byId("loan-borrower").addEventListener("change", handleLoanSelectionChange);
     byId("loan-equipment").addEventListener("change", handleLoanSelectionChange);
     byId("loan-filter-status").addEventListener("change", (e) => {
